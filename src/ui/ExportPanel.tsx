@@ -6,6 +6,21 @@ import { fixEncoding, generateToc, removeBrokenReferences, removeScripts, repair
 import { writeEpub, type FileMap } from '../epub/zip';
 import { useI18n, type MessageKey } from '../i18n';
 import { generateCover } from './cover';
+import {
+  convertMathml,
+  convertSvg,
+  flattenFootnotes,
+  makeReflowable,
+  removeFonts,
+  removeInteractive,
+  removeInvalidImages,
+  removeMedia,
+  removeRemote,
+  renameOddFiles,
+  shrinkImages,
+  simplifyCss,
+} from '../epub/kindle';
+import { rasterizeSvg, resizeImage } from './raster';
 import { saveFile } from './host';
 
 const SEND_TO_KINDLE = 'https://www.amazon.com/sendtokindle';
@@ -36,6 +51,30 @@ async function applyFix(book: Book, fix: FixId, check: CheckResult): Promise<Fil
       return removeScripts(book);
     case 'toc':
       return generateToc(book);
+    case 'filenames':
+      return renameOddFiles(book);
+    case 'invalid-images':
+      return removeInvalidImages(book);
+    case 'interactive':
+      return removeInteractive(book);
+    case 'remote':
+      return removeRemote(book);
+    case 'media':
+      return removeMedia(book);
+    case 'fonts':
+      return removeFonts(book);
+    case 'svg':
+      return convertSvg(book, rasterizeSvg);
+    case 'mathml':
+      return convertMathml(book);
+    case 'footnotes':
+      return flattenFootnotes(book);
+    case 'css':
+      return simplifyCss(book);
+    case 'layout':
+      return makeReflowable(book);
+    case 'images':
+      return shrinkImages(book, resizeImage);
     case 'language':
       return setLanguage(book, String(check.params?.lang ?? ''));
     case 'cover': {

@@ -6,12 +6,53 @@ import { readMetadata } from './metadata';
 import { dirname, isExternal, resolvePath } from './paths';
 import { decodeText, parseXml } from './xml';
 import { detectLanguage, hasBadEncoding, orphanSpineRefs, parsesStrictly } from './repair';
+import { findKindleIssues } from './kindle';
+import { basename } from './paths';
 
 /** Automatic fixes the interface can offer for a check. */
-export type FixId = 'encoding' | 'repair-xhtml' | 'broken' | 'scripts' | 'toc' | 'language' | 'cover';
+export type FixId =
+  | 'encoding'
+  | 'repair-xhtml'
+  | 'filenames'
+  | 'invalid-images'
+  | 'broken'
+  | 'scripts'
+  | 'interactive'
+  | 'remote'
+  | 'media'
+  | 'fonts'
+  | 'svg'
+  | 'mathml'
+  | 'footnotes'
+  | 'css'
+  | 'layout'
+  | 'images'
+  | 'toc'
+  | 'language'
+  | 'cover';
 
 /** Order in which "fix all" applies them: each step can reveal work for the next. */
-export const FIX_ORDER: FixId[] = ['encoding', 'repair-xhtml', 'broken', 'scripts', 'toc', 'language', 'cover'];
+export const FIX_ORDER: FixId[] = [
+  'encoding',
+  'repair-xhtml',
+  'filenames',
+  'invalid-images',
+  'broken',
+  'scripts',
+  'interactive',
+  'remote',
+  'media',
+  'fonts',
+  'svg',
+  'mathml',
+  'footnotes',
+  'css',
+  'layout',
+  'images',
+  'toc',
+  'language',
+  'cover',
+];
 
 export type CheckLevel = 'ok' | 'warning' | 'error';
 
@@ -99,6 +140,25 @@ export function runChecks(book: Book, exportSize?: number): CheckResult[] {
   if (unreadable) add('xhtml', 'error', 'check.xhtml.invalid', { count: unreadable }, 'repair-xhtml');
   if (entities) add('entities', 'warning', 'check.entities', { count: entities }, 'repair-xhtml');
   if (scripts) add('scripts', 'warning', 'check.scripts', { count: scripts }, 'scripts');
+
+  // Content Kindle conversion handles badly or not at all.
+  const k = findKindleIssues(book);
+  const names = (list: string[]) => list.slice(0, 3).map(basename).join(', ');
+  if (k.invalidImages.length) add('invalid-images', 'error', 'check.invalidImages', { count: k.invalidImages.length, list: names(k.invalidImages) }, 'invalid-images');
+  if (k.svgImages.length || k.inlineSvg) add('svg', 'warning', 'check.svg', { count: k.svgImages.length + k.inlineSvg }, 'svg');
+  if (k.mathml) add('mathml', 'warning', 'check.mathml', { count: k.mathml }, 'mathml');
+  if (k.nestedNotes) add('footnotes', 'warning', 'check.footnotes', { count: k.nestedNotes }, 'footnotes');
+  if (k.media) add('media', 'warning', 'check.media', { count: k.media }, 'media');
+  if (k.fonts.length) add('fonts', 'warning', 'check.fonts', { count: k.fonts.length }, 'fonts');
+  if (k.largeImages.length) {
+    const big = k.largeImages[0];
+    add('images', 'warning', 'check.largeImages', { count: k.largeImages.length, size: `${big.width}×${big.height}` }, 'images');
+  }
+  if (k.remote) add('remote', 'warning', 'check.remote', { count: k.remote }, 'remote');
+  if (k.fixedLayout) add('layout', 'warning', 'check.fixedLayout', undefined, 'layout');
+  if (k.interactive) add('interactive', 'warning', 'check.interactive', { count: k.interactive }, 'interactive');
+  if (k.oddNames.length) add('filenames', 'warning', 'check.filenames', { count: k.oddNames.length, list: names(k.oddNames) }, 'filenames');
+  if (k.css) add('css', 'warning', 'check.css', { count: k.css }, 'css');
 
   const size = exportSize ?? totalSize(book.files);
   const mb = (size / MB).toFixed(size < MB ? 2 : 1);

@@ -357,6 +357,7 @@ export function App() {
                   flush();
                   return stateRef.current.book?.files ?? book.files;
                 }}
+                onCommit={commit}
               />
             )}
           </details>

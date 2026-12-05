@@ -5,6 +5,13 @@ import { totalSize, type Book } from './book';
 import { readMetadata } from './metadata';
 import { dirname, isExternal, resolvePath } from './paths';
 import { decodeText, parseXml } from './xml';
+import { detectLanguage, hasBadEncoding, orphanSpineRefs, parsesStrictly } from './repair';
+
+/** Automatic fixes the interface can offer for a check. */
+export type FixId = 'encoding' | 'repair-xhtml' | 'broken' | 'scripts' | 'toc' | 'language' | 'cover';
+
+/** Order in which "fix all" applies them: each step can reveal work for the next. */
+export const FIX_ORDER: FixId[] = ['encoding', 'repair-xhtml', 'broken', 'scripts', 'toc', 'language', 'cover'];
 
 export type CheckLevel = 'ok' | 'warning' | 'error';
 
@@ -14,6 +21,7 @@ export interface CheckResult {
   /** i18n key; `params` fill its placeholders. */
   key: string;
   params?: Record<string, string | number>;
+  fix?: FixId;
 }
 
 export const MB = 1024 * 1024;
@@ -23,40 +31,50 @@ export const WEB_LIMIT = 200 * MB;
 export function runChecks(book: Book, exportSize?: number): CheckResult[] {
   const results: CheckResult[] = [];
   const meta = readMetadata(book);
-  const add = (id: string, level: CheckLevel, key: string, params?: CheckResult['params']) =>
-    results.push({ id, level, key, params });
+  const add = (id: string, level: CheckLevel, key: string, params?: CheckResult['params'], fix?: FixId) =>
+    results.push({ id, level, key, params, fix: level === 'ok' ? undefined : fix });
 
   add('title', meta.title ? 'ok' : 'error', meta.title ? 'check.title.ok' : 'check.title.missing');
   add('author', meta.authors.length ? 'ok' : 'warning', meta.authors.length ? 'check.author.ok' : 'check.author.missing');
-  add('language', meta.language ? 'ok' : 'error', meta.language ? 'check.language.ok' : 'check.language.missing', {
-    lang: meta.language,
-  });
-  add('cover', book.coverPath && book.files.has(book.coverPath) ? 'ok' : 'warning',
-    book.coverPath && book.files.has(book.coverPath) ? 'check.cover.ok' : 'check.cover.missing');
+  if (meta.language) add('language', 'ok', 'check.language.ok', { lang: meta.language });
+  else {
+    const detected = detectLanguage(book);
+    add('language', 'error', detected ? 'check.language.detected' : 'check.language.missing', { lang: detected ?? '' }, detected ? 'language' : undefined);
+  }
+  const hasCover = !!book.coverPath && book.files.has(book.coverPath);
+  add('cover', hasCover ? 'ok' : 'warning', hasCover ? 'check.cover.ok' : 'check.cover.missing', undefined, 'cover');
   add('toc', book.toc.length ? 'ok' : 'warning', book.toc.length ? 'check.toc.ok' : 'check.toc.missing', {
     count: book.toc.length,
-  });
+  }, 'toc');
 
   const missing = book.manifest.filter((m) => !book.files.has(m.path)).map((m) => m.href);
   add('manifest', missing.length ? 'error' : 'ok', missing.length ? 'check.manifest.missing' : 'check.manifest.ok', {
     count: missing.length,
     list: missing.slice(0, 5).join(', '),
-  });
+  }, 'broken');
+  const orphans = orphanSpineRefs(book);
+  if (orphans.length) add('spine', 'error', 'check.spine', { count: orphans.length, list: orphans.slice(0, 5).join(', ') }, 'broken');
 
   const broken = new Set<string>();
   let scripts = 0;
   let unreadable = 0;
+  let entities = 0;
+  let badEncoding = 0;
   for (const item of book.manifest) {
-    if (!/x?html/.test(item.mediaType)) continue;
+    if (!/x?html|css/.test(item.mediaType)) continue;
     const bytes = book.files.get(item.path);
     if (!bytes) continue;
+    if (hasBadEncoding(bytes)) badEncoding++;
+    if (item.mediaType === 'text/css') continue;
     let doc: Document;
+    const text = decodeText(bytes);
     try {
-      doc = parseXml(decodeText(bytes));
+      doc = parseXml(text);
     } catch {
       unreadable++;
       continue;
     }
+    if (!parsesStrictly(text)) entities++;
     scripts += doc.getElementsByTagName('script').length;
     const dir = dirname(item.path);
     const refs: string[] = [];
@@ -76,9 +94,11 @@ export function runChecks(book: Book, exportSize?: number): CheckResult[] {
   add('links', broken.size ? 'warning' : 'ok', broken.size ? 'check.links.broken' : 'check.links.ok', {
     count: broken.size,
     list: [...broken].slice(0, 5).join(', '),
-  });
-  if (unreadable) add('xhtml', 'error', 'check.xhtml.invalid', { count: unreadable });
-  if (scripts) add('scripts', 'warning', 'check.scripts', { count: scripts });
+  }, 'broken');
+  if (badEncoding) add('encoding', 'error', 'check.encoding', { count: badEncoding }, 'encoding');
+  if (unreadable) add('xhtml', 'error', 'check.xhtml.invalid', { count: unreadable }, 'repair-xhtml');
+  if (entities) add('entities', 'warning', 'check.entities', { count: entities }, 'repair-xhtml');
+  if (scripts) add('scripts', 'warning', 'check.scripts', { count: scripts }, 'scripts');
 
   const size = exportSize ?? totalSize(book.files);
   const mb = (size / MB).toFixed(size < MB ? 2 : 1);

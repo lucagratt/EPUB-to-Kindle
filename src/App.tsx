@@ -184,10 +184,11 @@ export function App() {
           }}
         >
           <header className="welcome-header">
-            <span className="brand">epub-kindle</span>
+            <span className="brand"><img src="./icon.svg" alt="" width="24" height="24" />epub-kindle</span>
             {langSwitch}
           </header>
           <main className="welcome-main">
+            <img src="./icon.svg" alt="" width="88" height="88" className="hero-icon" />
             <h1>epub-kindle</h1>
             <p className="tagline">{t('app.tagline')}</p>
             <label className="button big">
@@ -245,7 +246,7 @@ export function App() {
     <I18nContext.Provider value={ctx}>
       <div className="app">
         <header className="topbar">
-          <span className="brand">epub-kindle</span>
+          <span className="brand"><img src="./icon.svg" alt="" width="24" height="24" />epub-kindle</span>
           <span className="file-name" title={state.fileName}>
             {state.fileName}
           </span>

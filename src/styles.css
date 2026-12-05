@@ -59,6 +59,11 @@ button:disabled { cursor: default; opacity: 0.45; }
 .actions { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
 .actions > button { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 0.35rem 0.7rem; font-size: 0.85rem; }
 
+.confirm { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.85rem; }
+.confirm-q { color: var(--muted); }
+.confirm button { border: 1px solid var(--line); background: var(--panel); border-radius: var(--radius); padding: 0.35rem 0.7rem; font-size: 0.85rem; }
+.confirm button.danger { border-color: var(--err); color: var(--err); }
+
 .sidebar { overflow-y: auto; border-right: 1px solid var(--line); background: var(--panel); padding: 0.5rem 0 2rem; }
 .sidebar details { border-bottom: 1px solid var(--line); }
 .sidebar summary { padding: 0.8rem 1rem; font-weight: 600; cursor: pointer; }

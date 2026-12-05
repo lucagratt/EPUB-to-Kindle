@@ -3,7 +3,8 @@ import { type Book } from '../epub/book';
 import { MB, runChecks, type CheckLevel } from '../epub/checks';
 import { readMetadata } from '../epub/metadata';
 import { writeEpub, type FileMap } from '../epub/zip';
-import { useI18n } from '../i18n';
+import { useI18n, type MessageKey } from '../i18n';
+import { saveFile } from './host';
 
 const SEND_TO_KINDLE = 'https://www.amazon.com/sendtokindle';
 
@@ -38,16 +39,14 @@ export function ExportPanel({ book, prepare }: Props) {
   );
   const latestFile = () => makeFile(writeEpub(prepare()));
 
-  const download = () => {
-    const url = URL.createObjectURL(latestFile());
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  const [status, setStatus] = useState<MessageKey | null>(null);
+  const download = async () => {
+    setStatus(null);
+    const outcome = await saveFile(name, writeEpub(prepare()), 'application/epub+zip');
+    if (outcome === 'declined') setStatus('export.declined');
+    if (outcome === 'failed') setStatus('export.failed');
   };
+
 
   return (
     <div className="panel-body">
@@ -65,6 +64,7 @@ export function ExportPanel({ book, prepare }: Props) {
       <button type="button" className="button" onClick={download}>
         {t('export.download')}
       </button>
+      {status && <p className="muted small">{t(status)}</p>}
       <p className="muted small">{t('export.size', { mb: (data.length / MB).toFixed(2) })}</p>
       <h3>{t('export.sendTitle')}</h3>
       <p className="small">{t('export.sendSteps')}</p>

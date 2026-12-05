@@ -5,6 +5,7 @@ import { readZip, type FileMap } from './epub/zip';
 import { detectLang, I18nContext, makeT, type Lang, type MessageKey } from './i18n';
 import { ExportPanel } from './ui/ExportPanel';
 import { MetadataPanel } from './ui/MetadataPanel';
+import { ConfirmButton } from './ui/ConfirmButton';
 import { DEVICES, Preview, type DeviceId, type Mode, type PreviewHandle, type Theme } from './ui/Preview';
 import { clearSession, loadSession, saveSession, type Session } from './ui/storage';
 
@@ -255,28 +256,24 @@ export function App() {
             <button type="button" onClick={redo} disabled={!state.future.length} title={t('toolbar.redo')}>
               ↷ {t('toolbar.redo')}
             </button>
-            <button
-              type="button"
+            <ConfirmButton
+              label={t('toolbar.revert')}
+              question={t('toolbar.revertConfirm')}
               disabled={!original || book.files === original}
-              onClick={() => {
+              onConfirm={() => {
                 flush();
-                if (original && window.confirm(t('toolbar.revertConfirm'))) commit(original, 'revert');
+                if (original) commit(original, 'revert');
               }}
-            >
-              {t('toolbar.revert')}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                flush();
-                if (!window.confirm(t('toolbar.closeConfirm'))) return;
+            />
+            <ConfirmButton
+              label={t('toolbar.close')}
+              question={t('toolbar.closeConfirm')}
+              onConfirm={() => {
                 clearSession();
                 setSession(undefined);
                 setState(EMPTY);
               }}
-            >
-              {t('toolbar.close')}
-            </button>
+            />
             {langSwitch}
           </div>
         </header>

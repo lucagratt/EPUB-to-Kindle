@@ -1,1 +1,66 @@
-# EPUB-to-Kindle
+# epub-kindle
+
+*[English below](#english)*
+
+Modifica metadati e testo di un EPUB direttamente nel browser, controlla come si vede su un e-reader e preparalo per Kindle. Il libro non lascia mai il tuo computer.
+
+## Cosa fa
+
+- **Apre EPUB 2 e EPUB 3** senza DRM (i file protetti vengono riconosciuti e rifiutati).
+- **Metadati**: titolo, autori, lingua, descrizione, editore, data, identificativo, argomenti, copertina.
+- **Testo**: correggi un paragrafo facendo clic sull'anteprima. Si modificano solo le parole: struttura e formattazione restano intatte.
+- **Anteprima impaginata** come su un e-reader, con dimensione dello schermo, corpo del testo e tema regolabili.
+- **Controlli prima dell'invio**: titolo, autore, lingua, copertina, indice, file mancanti, collegamenti rotti, dimensione rispetto ai limiti di Send to Kindle.
+- **Export** di un EPUB valido, pronto da caricare su [Send to Kindle](https://www.amazon.com/sendtokindle).
+- **Annulla/ripristina**, ritorno all'originale, salvataggio automatico nel browser.
+- Interfaccia in italiano e inglese.
+
+## Come si usa
+
+1. Apri l'app e scegli un file `.epub` (o trascinalo nella pagina).
+2. Correggi metadati e testo; controlla l'anteprima.
+3. Apri *Controlli ed export*, scarica l'EPUB e caricalo su Send to Kindle.
+
+## Sviluppo
+
+Serve Node.js 20 o successivo.
+
+```bash
+npm install
+npm run dev      # server di sviluppo
+npm test         # test unitari
+npm run build    # build statica in dist/
+npx vite-node scripts/make-sample.ts samples   # libri di prova in samples/
+```
+
+Struttura:
+
+| Cartella | Contenuto |
+| --- | --- |
+| `src/epub/` | Motore EPUB senza interfaccia: lettura, metadati, capitoli, controlli, scrittura. Testato con Vitest. |
+| `src/ui/` | Componenti React: anteprima, metadati, export, salvataggio automatico. |
+| `src/i18n.ts` | Testi dell'interfaccia (it, en). |
+| `.github/workflows/` | Test, build, EPUBCheck sui libri di prova, pubblicazione su GitHub Pages. |
+
+## Roadmap
+
+- Cerca e sostituisci su tutto il libro; modalità codice per utenti esperti.
+- Export AZW3 tramite un container Docker opzionale con Calibre, da avviare sul proprio computer.
+
+Vedi [CONTRIBUTING.md](CONTRIBUTING.md) per partecipare.
+
+## Licenza
+
+[MIT](LICENSE).
+
+---
+
+## English
+
+Edit an EPUB's metadata and text in the browser, check how it looks on an e-reader, and get it ready for Kindle. The book never leaves your computer.
+
+**Features:** opens DRM-free EPUB 2 and 3 (protected files are detected and refused); edits title, authors, language, description, publisher, date, identifier, subjects and cover; corrects paragraph text in place without touching markup; paginated e-reader preview with adjustable screen, text size and theme; pre-flight checks (metadata, cover, table of contents, missing files, broken links, Send to Kindle size limits); exports a valid EPUB for [Send to Kindle](https://www.amazon.com/sendtokindle); undo/redo, revert to original, autosave in the browser; Italian and English interface.
+
+**Development:** `npm install`, `npm run dev`, `npm test`, `npm run build`. The EPUB engine lives in `src/epub/` and has no UI dependencies.
+
+**License:** [MIT](LICENSE).

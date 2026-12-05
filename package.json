@@ -11,11 +11,13 @@
   "license": "MIT",
   "dependencies": {
     "fflate": "^0.8.3",
+    "hunspell-asm": "^4.0.2",
     "idb-keyval": "^6.3.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@types/node": "^22.20.7",
     "@types/react": "^18.3.32",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.7.0",

@@ -11,6 +11,7 @@ Modifica metadati e testo di un EPUB direttamente nel browser, controlla come si
 - **Testo**: correggi un paragrafo facendo clic sull'anteprima. Si modificano solo le parole: struttura e formattazione restano intatte.
 - **Anteprima impaginata** come su un e-reader, con dimensione dello schermo, corpo del testo e tema regolabili.
 - **Controllo testo**: trova con regole fisse (niente dizionario, niente IA) paragrafi spezzati, sillabazione rimasta, parole ripetute, spazi e punteggiatura sbagliati, cifre lette al posto di lettere, virgolette dritte. Ogni correzione chiede conferma e si può annullare.
+- **Ortografia**: controllo con i dizionari Hunspell (italiano e inglese, gli stessi di LibreOffice), eseguito nel browser senza IA. Motore e dizionario si scaricano solo quando si avvia il controllo (circa 0,7 MB la prima volta). Sostituzione di tutte le occorrenze, parole ignorate ricordate per ogni libro.
 - **Controlli prima dell'invio**: titolo, autore, lingua, copertina, indice, file mancanti, collegamenti rotti, dimensione rispetto ai limiti di Send to Kindle.
 - **Export** di un EPUB valido, pronto da caricare su [Send to Kindle](https://www.amazon.com/sendtokindle).
 - **Annulla/ripristina**, ritorno all'originale, salvataggio automatico nel browser.
@@ -40,12 +41,13 @@ Struttura:
 | --- | --- |
 | `src/epub/` | Motore EPUB senza interfaccia: lettura, metadati, capitoli, controlli, scrittura. Testato con Vitest. |
 | `src/ui/` | Componenti React: anteprima, metadati, export, salvataggio automatico. |
+| `src/spell/` | Controllo ortografico: Hunspell in un Web Worker, indice delle parole. |
+| `public/dictionaries/` | Dizionari Hunspell, con licenze proprie (vedi il README della cartella). |
 | `src/i18n.ts` | Testi dell'interfaccia (it, en). |
 | `.github/workflows/` | Test, build, EPUBCheck sui libri di prova, pubblicazione su GitHub Pages. |
 
 ## Roadmap
 
-- Controllo ortografico con dizionari Hunspell, caricati solo quando servono.
 - Cerca e sostituisci su tutto il libro; modalità codice per utenti esperti.
 - Export AZW3 tramite un container Docker opzionale con Calibre, da avviare sul proprio computer.
 
@@ -53,7 +55,7 @@ Vedi [CONTRIBUTING.md](CONTRIBUTING.md) per partecipare.
 
 ## Licenza
 
-[MIT](LICENSE).
+[MIT](LICENSE). I dizionari in `public/dictionaries/` hanno licenze proprie (il dizionario italiano è GPL-3.0): vedi [public/dictionaries/README.md](public/dictionaries/README.md).
 
 ---
 
@@ -61,8 +63,8 @@ Vedi [CONTRIBUTING.md](CONTRIBUTING.md) per partecipare.
 
 Edit an EPUB's metadata and text in the browser, check how it looks on an e-reader, and get it ready for Kindle. The book never leaves your computer.
 
-**Features:** opens DRM-free EPUB 2 and 3 (protected files are detected and refused); edits title, authors, language, description, publisher, date, identifier, subjects and cover; corrects paragraph text in place without touching markup; rule-based text check (split paragraphs, leftover hyphenation, repeated words, spacing and punctuation, OCR digit errors, straight quotes) with confirmed, undoable fixes; paginated e-reader preview with adjustable screen, text size and theme; pre-flight checks (metadata, cover, table of contents, missing files, broken links, Send to Kindle size limits); exports a valid EPUB for [Send to Kindle](https://www.amazon.com/sendtokindle); undo/redo, revert to original, autosave in the browser; Italian and English interface.
+**Features:** opens DRM-free EPUB 2 and 3 (protected files are detected and refused); edits title, authors, language, description, publisher, date, identifier, subjects and cover; corrects paragraph text in place without touching markup; rule-based text check (split paragraphs, leftover hyphenation, repeated words, spacing and punctuation, OCR digit errors, straight quotes) with confirmed, undoable fixes; Hunspell spell check (Italian, English) loaded on demand, running in a Web Worker; paginated e-reader preview with adjustable screen, text size and theme; pre-flight checks (metadata, cover, table of contents, missing files, broken links, Send to Kindle size limits); exports a valid EPUB for [Send to Kindle](https://www.amazon.com/sendtokindle); undo/redo, revert to original, autosave in the browser; Italian and English interface.
 
 **Development:** `npm install`, `npm run dev`, `npm test`, `npm run build`. The EPUB engine lives in `src/epub/` and has no UI dependencies.
 
-**License:** [MIT](LICENSE).
+**License:** [MIT](LICENSE). The dictionaries in `public/dictionaries/` keep their own licenses (Italian: GPL-3.0).

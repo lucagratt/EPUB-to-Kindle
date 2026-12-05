@@ -21,7 +21,9 @@ export type RuleId =
   | 'double-punct'
   | 'space-in-parens'
   | 'straight-quote'
-  | 'split-paragraph';
+  | 'split-paragraph'
+  /** Produced by the spell check, not by the rules below. */
+  | 'spelling';
 
 /** Display order of the rules. */
 export const RULES: RuleId[] = [
@@ -59,7 +61,7 @@ interface Segment {
   start: number;
 }
 
-function textOf(el: Element): { text: string; segments: Segment[] } {
+export function textOf(el: Element): { text: string; segments: Segment[] } {
   const segments: Segment[] = [];
   let text = '';
   const walk = (n: Node) => {
@@ -104,7 +106,7 @@ const all = (re: RegExp, text: string, fn: (m: RegExpExecArray) => RuleMatch | n
   return out;
 };
 
-const TEXT_RULES: Record<Exclude<RuleId, 'split-paragraph' | 'straight-quote'>, Rule> = {
+const TEXT_RULES: Record<Exclude<RuleId, 'split-paragraph' | 'straight-quote' | 'spelling'>, Rule> = {
   // "il il" -> "il"
   'repeated-word': (text) =>
     all(/(?<![\p{L}\p{N}])(\p{L}+)(\s+)(\1)(?![\p{L}\p{N}])/giu, text, (m) => {
@@ -164,13 +166,13 @@ const TEXT_RULES: Record<Exclude<RuleId, 'split-paragraph' | 'straight-quote'>, 
 
 const BLOCK_END = /[.!?…:;»"”’)\]—–\-*0-9]\s*$/u;
 
-interface Collected {
+export interface Collected {
   path: string;
   blocks: Element[];
   texts: string[];
 }
 
-function collect(book: Book): Collected[] {
+export function collectBlocks(book: Book): Collected[] {
   const out: Collected[] = [];
   for (const item of book.spine) {
     if (!book.files.has(item.path) || item.path === book.navPath) continue;
@@ -192,7 +194,7 @@ function collect(book: Book): Collected[] {
 export function scanText(book: Book): TextIssue[] {
   const lang = (readMetadata(book).language || 'it').toLowerCase();
   const issues: TextIssue[] = [];
-  const chapters = collect(book);
+  const chapters = collectBlocks(book);
 
   const push = (rule: RuleId, path: string, block: number, text: string, m: RuleMatch, merge = false, nextText = '') => {
     const before = squash(text.slice(Math.max(0, m.start - 30), m.start)).trimStart();

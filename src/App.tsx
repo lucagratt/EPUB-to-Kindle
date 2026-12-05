@@ -7,6 +7,7 @@ import { ExportPanel } from './ui/ExportPanel';
 import { MetadataPanel } from './ui/MetadataPanel';
 import { ConfirmButton } from './ui/ConfirmButton';
 import { TextCheckPanel } from './ui/TextCheckPanel';
+import { SpellPanel } from './ui/SpellPanel';
 import { DEVICES, Preview, type DeviceId, type Mode, type PreviewHandle, type Theme } from './ui/Preview';
 import { clearSession, loadSession, saveSession, type Session } from './ui/storage';
 
@@ -54,6 +55,8 @@ export function App() {
   const [theme, setTheme] = useState<Theme>('light');
   const [exportOpen, setExportOpen] = useState(false);
   const [textOpen, setTextOpen] = useState(false);
+  const [spellOpen, setSpellOpen] = useState(false);
+  const [spellUsed, setSpellUsed] = useState(false);
   const [target, setTarget] = useState<{ path: string; block: number; key: number } | undefined>();
   const [session, setSession] = useState<Session | undefined>();
   const [autosave, setAutosave] = useState<boolean | null>(null);
@@ -244,6 +247,20 @@ export function App() {
   }
 
   const path = book.spine[chapter]?.path ?? book.spine[0]?.path;
+  const spineLabelMap = Object.fromEntries(book.spine.map((s, i) => [s.path, labels[i]]));
+  const latestBook = () => {
+    flush();
+    return stateRef.current.book ?? book;
+  };
+  const goToBlock = (p: string, block: number) => {
+    const i = book.spine.findIndex((s) => s.path === p);
+    if (i < 0) return;
+    flush();
+    setChapter(i);
+    setStartAtEnd(false);
+    setMode('edit');
+    setTarget({ path: p, block, key: Date.now() });
+  };
 
   return (
     <I18nContext.Provider value={ctx}>
@@ -303,26 +320,31 @@ export function App() {
               ))}
             </ol>
           </details>
+          <details
+            open={spellOpen}
+            onToggle={(e) => {
+              const isOpen = (e.target as HTMLDetailsElement).open;
+              setSpellOpen(isOpen);
+              if (isOpen) setSpellUsed(true);
+            }}
+          >
+            <summary>{t('section.spell')}</summary>
+            {/* Kept mounted once opened, so the loaded dictionary is not thrown away. */}
+            {spellUsed && (
+              <div hidden={!spellOpen}>
+                <SpellPanel book={book} labels={spineLabelMap} prepare={latestBook} onCommit={commit} onGo={goToBlock} />
+              </div>
+            )}
+          </details>
           <details open={textOpen} onToggle={(e) => setTextOpen((e.target as HTMLDetailsElement).open)}>
             <summary>{t('section.text')}</summary>
             {textOpen && (
               <TextCheckPanel
                 book={book}
-                labels={Object.fromEntries(book.spine.map((s, i) => [s.path, labels[i]]))}
-                prepare={() => {
-                  flush();
-                  return stateRef.current.book ?? book;
-                }}
+                labels={spineLabelMap}
+                prepare={latestBook}
                 onCommit={commit}
-                onGo={(p, block) => {
-                  const i = book.spine.findIndex((s) => s.path === p);
-                  if (i < 0) return;
-                  flush();
-                  setChapter(i);
-                  setStartAtEnd(false);
-                  setMode('edit');
-                  setTarget({ path: p, block, key: Date.now() });
-                }}
+                onGo={goToBlock}
               />
             )}
           </details>

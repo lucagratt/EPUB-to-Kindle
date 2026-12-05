@@ -33,6 +33,7 @@ npm run dev      # server di sviluppo
 npm test         # test unitari
 npm run build    # build statica in dist/
 npx vite-node scripts/make-sample.ts samples   # libri di prova in samples/
+npx vite-node scripts/kindle-test-books.ts     # EPUB con problemi noti per Kindle, in test-books/ (--big: anche uno da ~60 MB)
 ```
 
 Struttura:

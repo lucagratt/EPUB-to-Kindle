@@ -9,8 +9,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -22,12 +22,12 @@ jobs:
     # Validates the EPUBs the engine writes with the official W3C checker.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -37,4 +37,10 @@ jobs:
         run: |
           curl -sSL -o epubcheck.zip https://github.com/w3c/epubcheck/releases/download/v5.1.0/epubcheck-5.1.0.zip
           unzip -q epubcheck.zip
-          for f in samples/*.epub; do java -jar epubcheck-5.1.0/epubcheck.jar "$f"; done
+          status=0
+          for f in samples/*.epub; do
+            echo "::group::$f"
+            java -jar epubcheck-5.1.0/epubcheck.jar "$f" || status=1
+            echo "::endgroup::"
+          done
+          exit $status

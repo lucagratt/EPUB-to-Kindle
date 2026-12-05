@@ -129,6 +129,7 @@ describe('chapter editing', () => {
     const out = decodeText(files.get(path)!);
     expect(out).toContain('<p class="first">Testo corretto.</p>');
     expect(out).toContain('epub:type="chapter"');
+    expect(out).toContain('<html xmlns="http://www.w3.org/1999/xhtml"');
     expect(out).toContain('<link rel="stylesheet"');
     expect(out).not.toContain('contenteditable');
     expect(out).not.toContain('data-ek');

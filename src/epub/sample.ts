@@ -113,6 +113,21 @@ ${body}
 </html>
 `;
 
+// EPUB 2 content documents must be XHTML 1.1: no HTML5 elements, no epub:type.
+const xhtml11 = (title: string, body: string, lang = 'it') => `<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="${lang}">
+<head>
+  <meta http-equiv="Content-Type" content="application/xhtml+xml; charset=utf-8"/>
+  <title>${title}</title>
+  <link rel="stylesheet" type="text/css" href="../styles/book.css"/>
+</head>
+<body>
+${body}
+</body>
+</html>
+`;
+
 export interface SampleOptions {
   /** EPUB 2 with an NCX only, an HTML named entity and no cover. */
   epub2?: boolean;
@@ -138,10 +153,10 @@ export function makeSampleEpub(options: SampleOptions = {}): FileMap {
     const paras = ch.paragraphs
       .map((p, j) => `  <p${j === 0 ? ' class="first"' : ''}>${options.epub2 && j === 0 ? p.replace(' ', '&nbsp;') : p}</p>`)
       .join('\n');
-    files.set(
-      `OEBPS/text/chapter${i + 1}.xhtml`,
-      t(xhtml(ch.title, `<section epub:type="chapter" id="ch${i + 1}">\n  <h1>${ch.title}</h1>\n${paras}\n</section>`)),
-    );
+    const page = options.epub2
+      ? xhtml11(ch.title, `<div class="chapter" id="ch${i + 1}">\n  <h1>${ch.title}</h1>\n${paras}\n</div>`)
+      : xhtml(ch.title, `<section epub:type="chapter" id="ch${i + 1}">\n  <h1>${ch.title}</h1>\n${paras}\n</section>`);
+    files.set(`OEBPS/text/chapter${i + 1}.xhtml`, t(page));
   });
 
   const chapterItems = CHAPTERS.map(
@@ -235,7 +250,7 @@ ${navList}
 ${chapterItems}
   </manifest>
   <spine toc="ncx">
-    <itemref idref="cover" linear="no"/>
+    <itemref idref="cover"/>
 ${spine}
   </spine>
 </package>

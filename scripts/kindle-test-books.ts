@@ -2,8 +2,9 @@
 // Kindle fail, one problem per file, plus a clean control and a file with
 // everything combined.
 //
-//   npx vite-node scripts/kindle-test-books.ts [outDir] [--big]
+//   npx vite-node scripts/kindle-test-books.ts [outDir] [--groups] [--big]
 //
+// --groups also writes five group books (G1–G5), already fixed by the app.
 // --big also writes a ~60 MB book to test the 50 MB email limit.
 // For each book the script prints what epub-kindle's checks report today.
 
@@ -343,6 +344,35 @@ for (const c of CASES) {
 const sink = writeEpub(all);
 writeFileSync(join(out, '99-everything.epub'), sink);
 rows.push(`| 99-everything.epub | All of the above in one book | combined | ${report('99', sink)} |`);
+
+// Groups for narrowing down a failure: each group combines related problems
+// and is then passed through every automatic fix the app offers, so only what
+// the app cannot fix yet remains.
+if (process.argv.includes('--groups')) {
+  const { chain, fixEncoding, repairXhtml, removeBrokenReferences, removeScripts, generateToc, setLanguage } = await import('../src/epub/repair');
+  const GROUPS: [string, string, string[]][] = [
+    ['G1-fixed-by-app', 'Problems the app fixes (language, scripts, entities, broken XHTML, missing file, links, no TOC, encoding, spine), after "Fix all"', ['01', '07', '09', '10', '11', '12', '13', '14', '21']],
+    ['G2-svg', 'SVG image, SVG cover, inline SVG with gradients', ['02', '03', '04']],
+    ['G3-mathml-footnotes', 'MathML and nested footnotes', ['05', '08']],
+    ['G4-placeholder-files', 'Audio, video and embedded font as invalid placeholder files', ['06', '16']],
+    ['G5-layout-and-other', 'Huge image, remote resources, fixed layout, form/iframe/object, odd file names, heavy CSS', ['15', '17', '18', '19', '20', '22']],
+  ];
+  for (const [id, problem, cases] of GROUPS) {
+    const files = makeSampleEpub();
+    for (const c of CASES.filter((c) => cases.includes(c.id.slice(0, 2)))) c.build(files);
+    const fixed = chain(parseBook(files), [
+      fixEncoding,
+      (b) => repairXhtml(b).files,
+      removeBrokenReferences,
+      removeScripts,
+      (b) => (b.toc.length ? b.files : generateToc(b)),
+      (b) => setLanguage(b, 'it'),
+    ]);
+    const data = writeEpub(fixed);
+    writeFileSync(join(out, `${id}.epub`), data);
+    rows.push(`| ${id}.epub | ${problem} | group, after the app's fixes | ${report(id, data)} |`);
+  }
+}
 
 if (process.argv.includes('--big')) {
   const files = makeSampleEpub();

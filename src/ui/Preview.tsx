@@ -36,6 +36,8 @@ interface Props {
   onCommit(files: FileMap, mergeKey: string): void;
   onNavigate(path: string): void;
   onEdge(direction: -1 | 1): void;
+  /** Scroll to and highlight a block (from the text check). */
+  target?: { path: string; block: number; key: number };
 }
 
 function styles(mode: Mode, w: number, h: number, fontScale: number, theme: Theme): string {
@@ -59,7 +61,8 @@ img, svg, video { max-width: 100% !important; height: auto; }
 [data-ek-block] { outline: 1px dashed rgba(100, 116, 139, 0.35); outline-offset: 2px; border-radius: 2px; cursor: text; }
 [data-ek-block]:hover { outline-color: rgba(37, 99, 235, 0.5); }
 [data-ek-block][data-ek-changed] { outline: 1px solid #d97706; }
-[data-ek-block]:focus { outline: 2px solid #2563eb; background: rgba(37, 99, 235, 0.06); }`;
+[data-ek-block]:focus { outline: 2px solid #2563eb; background: rgba(37, 99, 235, 0.06); }
+[data-ek-target] { background: rgba(217, 119, 6, 0.22) !important; outline: 2px solid #d97706 !important; transition: background 0.4s; }`;
 }
 
 export const Preview = forwardRef<PreviewHandle, Props>(function Preview(props, ref) {
@@ -258,6 +261,22 @@ export const Preview = forwardRef<PreviewHandle, Props>(function Preview(props, 
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, mode, w, h, fontScale, theme, buildKey]);
+
+  // Reveal the requested block once, after the chapter has been built.
+  const revealed = useRef<number | null>(null);
+  useEffect(() => {
+    const target = props.target;
+    if (!target || target.path !== path || revealed.current === target.key) return;
+    const doc = iframeRef.current?.contentDocument;
+    if (!doc) return;
+    const el = editableBlocks(doc.body)[target.block];
+    if (!el) return;
+    revealed.current = target.key;
+    el.scrollIntoView({ block: 'center' });
+    el.setAttribute('data-ek-target', '');
+    const id = window.setTimeout(() => el.removeAttribute('data-ek-target'), 2500);
+    return () => window.clearTimeout(id);
+  }, [props.target, path, mode, w, h, fontScale, theme, buildKey]);
 
   const nav = (dir: -1 | 1) => {
     const next = latest.current.mode === 'read' ? pageRef.current + dir : -1;

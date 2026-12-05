@@ -6,6 +6,7 @@ import { detectLang, I18nContext, makeT, type Lang, type MessageKey } from './i1
 import { ExportPanel } from './ui/ExportPanel';
 import { MetadataPanel } from './ui/MetadataPanel';
 import { ConfirmButton } from './ui/ConfirmButton';
+import { TextCheckPanel } from './ui/TextCheckPanel';
 import { DEVICES, Preview, type DeviceId, type Mode, type PreviewHandle, type Theme } from './ui/Preview';
 import { clearSession, loadSession, saveSession, type Session } from './ui/storage';
 
@@ -52,6 +53,8 @@ export function App() {
   const [fontScale, setFontScale] = useState(1);
   const [theme, setTheme] = useState<Theme>('light');
   const [exportOpen, setExportOpen] = useState(false);
+  const [textOpen, setTextOpen] = useState(false);
+  const [target, setTarget] = useState<{ path: string; block: number; key: number } | undefined>();
   const [session, setSession] = useState<Session | undefined>();
   const [autosave, setAutosave] = useState<boolean | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -300,6 +303,29 @@ export function App() {
               ))}
             </ol>
           </details>
+          <details open={textOpen} onToggle={(e) => setTextOpen((e.target as HTMLDetailsElement).open)}>
+            <summary>{t('section.text')}</summary>
+            {textOpen && (
+              <TextCheckPanel
+                book={book}
+                labels={Object.fromEntries(book.spine.map((s, i) => [s.path, labels[i]]))}
+                prepare={() => {
+                  flush();
+                  return stateRef.current.book ?? book;
+                }}
+                onCommit={commit}
+                onGo={(p, block) => {
+                  const i = book.spine.findIndex((s) => s.path === p);
+                  if (i < 0) return;
+                  flush();
+                  setChapter(i);
+                  setStartAtEnd(false);
+                  setMode('edit');
+                  setTarget({ path: p, block, key: Date.now() });
+                }}
+              />
+            )}
+          </details>
           <details open={exportOpen} onToggle={(e) => setExportOpen((e.target as HTMLDetailsElement).open)}>
             <summary>{t('section.export')}</summary>
             {exportOpen && (
@@ -377,6 +403,7 @@ export function App() {
               theme={theme}
               startAtEnd={startAtEnd}
               onCommit={commit}
+              target={target}
               onNavigate={(p) => {
                 const i = book.spine.findIndex((s) => s.path === p);
                 if (i >= 0) selectChapter(i);

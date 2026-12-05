@@ -10,6 +10,7 @@ Modifica metadati e testo di un EPUB direttamente nel browser, controlla come si
 - **Metadati**: titolo, autori, lingua, descrizione, editore, data, identificativo, argomenti, copertina.
 - **Testo**: correggi un paragrafo facendo clic sull'anteprima. Si modificano solo le parole: struttura e formattazione restano intatte.
 - **Anteprima impaginata** come su un e-reader, con dimensione dello schermo, corpo del testo e tema regolabili.
+- **Controllo testo**: trova con regole fisse (niente dizionario, niente IA) paragrafi spezzati, sillabazione rimasta, parole ripetute, spazi e punteggiatura sbagliati, cifre lette al posto di lettere, virgolette dritte. Ogni correzione chiede conferma e si può annullare.
 - **Controlli prima dell'invio**: titolo, autore, lingua, copertina, indice, file mancanti, collegamenti rotti, dimensione rispetto ai limiti di Send to Kindle.
 - **Export** di un EPUB valido, pronto da caricare su [Send to Kindle](https://www.amazon.com/sendtokindle).
 - **Annulla/ripristina**, ritorno all'originale, salvataggio automatico nel browser.
@@ -44,6 +45,7 @@ Struttura:
 
 ## Roadmap
 
+- Controllo ortografico con dizionari Hunspell, caricati solo quando servono.
 - Cerca e sostituisci su tutto il libro; modalità codice per utenti esperti.
 - Export AZW3 tramite un container Docker opzionale con Calibre, da avviare sul proprio computer.
 
@@ -59,7 +61,7 @@ Vedi [CONTRIBUTING.md](CONTRIBUTING.md) per partecipare.
 
 Edit an EPUB's metadata and text in the browser, check how it looks on an e-reader, and get it ready for Kindle. The book never leaves your computer.
 
-**Features:** opens DRM-free EPUB 2 and 3 (protected files are detected and refused); edits title, authors, language, description, publisher, date, identifier, subjects and cover; corrects paragraph text in place without touching markup; paginated e-reader preview with adjustable screen, text size and theme; pre-flight checks (metadata, cover, table of contents, missing files, broken links, Send to Kindle size limits); exports a valid EPUB for [Send to Kindle](https://www.amazon.com/sendtokindle); undo/redo, revert to original, autosave in the browser; Italian and English interface.
+**Features:** opens DRM-free EPUB 2 and 3 (protected files are detected and refused); edits title, authors, language, description, publisher, date, identifier, subjects and cover; corrects paragraph text in place without touching markup; rule-based text check (split paragraphs, leftover hyphenation, repeated words, spacing and punctuation, OCR digit errors, straight quotes) with confirmed, undoable fixes; paginated e-reader preview with adjustable screen, text size and theme; pre-flight checks (metadata, cover, table of contents, missing files, broken links, Send to Kindle size limits); exports a valid EPUB for [Send to Kindle](https://www.amazon.com/sendtokindle); undo/redo, revert to original, autosave in the browser; Italian and English interface.
 
 **Development:** `npm install`, `npm run dev`, `npm test`, `npm run build`. The EPUB engine lives in `src/epub/` and has no UI dependencies.
 

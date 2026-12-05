@@ -119,3 +119,21 @@ button:disabled { cursor: default; opacity: 0.45; }
   .sidebar { border-right: none; border-bottom: 1px solid var(--line); }
   .topbar { flex-wrap: wrap; }
 }
+
+/* Text check */
+.ok-text { color: var(--ok); }
+.small-button { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
+.rule { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.rule-head { width: 100%; display: flex; align-items: center; gap: 0.5rem; padding: 0.55rem 0.7rem; border: none; background: var(--bg); text-align: left; color: var(--ink); font-size: 0.88rem; }
+.rule-head .rule-name { flex: 1; font-weight: 600; }
+.rule-head .count { font-size: 0.75rem; background: #fdf0dc; color: var(--warn); border-radius: 999px; padding: 0.05rem 0.5rem; font-weight: 600; }
+.rule-head .caret { color: var(--muted); width: 0.8rem; }
+.rule-body { padding: 0.6rem 0.7rem 0.8rem; display: flex; flex-direction: column; gap: 0.5rem; }
+.rule-body p { margin: 0; }
+.issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.issues li { border-top: 1px solid var(--line); padding-top: 0.5rem; }
+.issue-text { font-family: Georgia, serif; font-size: 0.88rem; line-height: 1.45; overflow-wrap: anywhere; }
+.issue-text mark { background: #fde3b5; color: var(--ink); border-radius: 3px; padding: 0 2px; font-family: ui-monospace, monospace; font-size: 0.85em; }
+.issue-actions { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-top: 0.3rem; }
+.issue-actions button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 0.25rem 0.55rem; font-size: 0.8rem; color: var(--ink); }
+.issue-actions button.primary { border-color: var(--accent); color: var(--accent); }

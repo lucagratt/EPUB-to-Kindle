@@ -95,6 +95,7 @@ export function cleanEditedTree(root: Element) {
     if (attr) el.setAttribute(attr, value);
     el.removeAttribute(ORIGINAL_ATTR);
   });
+  root.querySelectorAll('[data-ek-target]').forEach((el) => el.removeAttribute('data-ek-target'));
   // Only attributes the editor added (marked with data-ek-block) are removed.
   root.querySelectorAll('[data-ek-block]').forEach((el) => {
     el.removeAttribute('contenteditable');

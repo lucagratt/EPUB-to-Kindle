@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { parseBook, type Book } from '../epub/book';
 import { FIX_ORDER, MB, runChecks, type CheckLevel, type CheckResult, type FixId } from '../epub/checks';
 import { readMetadata, setCover } from '../epub/metadata';
-import { fixEncoding, generateToc, removeBrokenReferences, removeScripts, repairXhtml, setLanguage } from '../epub/repair';
+import { fixDuplicateIds, fixEncoding, generateToc, removeBrokenReferences, removeScripts, repairXhtml, setLanguage } from '../epub/repair';
 import { writeEpub, type FileMap } from '../epub/zip';
 import { useI18n, type MessageKey } from '../i18n';
 import { generateCover } from './cover';
@@ -51,6 +51,8 @@ async function applyFix(book: Book, fix: FixId, check: CheckResult): Promise<Fil
       return removeScripts(book);
     case 'toc':
       return generateToc(book);
+    case 'duplicate-ids':
+      return fixDuplicateIds(book);
     case 'filenames':
       return renameOddFiles(book);
     case 'invalid-images':

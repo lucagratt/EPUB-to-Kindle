@@ -505,10 +505,18 @@ export function removeMedia(book: Book): FileMap {
   editDocs(book, files, (doc) => {
     const els = [...Array.from(doc.getElementsByTagName('audio')), ...Array.from(doc.getElementsByTagName('video'))];
     for (const el of els) {
-      for (const child of Array.from(el.childNodes)) {
-        if (child.nodeType === 1 && ['source', 'track'].includes((child as Element).localName)) continue;
-        if (child.nodeType === 3 && !(child.nodeValue ?? '').trim()) continue;
-        el.parentNode!.insertBefore(child, el);
+      // Keep the fallback content; loose text goes into a paragraph.
+      const fallback = Array.from(el.childNodes).filter(
+        (c) => !(c.nodeType === 1 && ['source', 'track'].includes((c as Element).localName)) && !(c.nodeType === 3 && !(c.nodeValue ?? '').trim()),
+      );
+      const textOnly = fallback.every((c) => c.nodeType === 3);
+      const parentIsBlockContainer = !['p', 'span', 'a', 'em', 'i', 'b', 'strong'].includes(el.parentElement?.localName ?? '');
+      if (fallback.length && textOnly && parentIsBlockContainer) {
+        const p = doc.createElementNS(NS.xhtml, 'p');
+        p.textContent = fallback.map((c) => c.nodeValue?.trim()).join(' ');
+        el.parentNode!.insertBefore(p, el);
+      } else {
+        fallback.forEach((c) => el.parentNode!.insertBefore(c, el));
       }
       el.remove();
     }

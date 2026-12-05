@@ -216,8 +216,12 @@ const CASES: Case[] = [
     problem: 'Chapter saved as ISO-8859-1 but declared UTF-8',
     source: 'encoding problems are a reported cause of E999',
     build: (f) => {
+      // Real Windows-1252 bytes (’ becomes 0x92, ù becomes 0xF9), as an old editor would save them.
+      const cp1252 = new Map<string, number>();
+      const dec = new TextDecoder('windows-1252');
+      for (let b = 0; b < 256; b++) cp1252.set(dec.decode(new Uint8Array([b])), b);
       const s = get(f, 'OEBPS/text/chapter1.xhtml');
-      f.set('OEBPS/text/chapter1.xhtml', Uint8Array.from(Array.from(s).map((c) => (c.charCodeAt(0) < 256 ? c.charCodeAt(0) : 63))));
+      f.set('OEBPS/text/chapter1.xhtml', Uint8Array.from(Array.from(s).map((c) => cp1252.get(c) ?? 63)));
     },
   },
   {
@@ -332,11 +336,14 @@ const report = (id: string, data: Uint8Array) => {
   return detected;
 };
 
+// The encoding case re-saves chapter 1 in another encoding, so in the combined
+// book it must come last: later edits would otherwise read it as UTF-8 and corrupt it.
 const all = makeSampleEpub();
+const ordered = [...CASES.filter((c) => !c.id.startsWith('14')), ...CASES.filter((c) => c.id.startsWith('14'))];
+for (const c of ordered) if (c.id !== '00-control') c.build(all);
 for (const c of CASES) {
   const files = makeSampleEpub();
   c.build(files);
-  if (c.id !== '00-control') c.build(all);
   const data = writeEpub(files);
   writeFileSync(join(out, `${c.id}.epub`), data);
   rows.push(`| ${c.id}.epub | ${c.problem} | ${c.source} | ${report(c.id, data)} |`);
@@ -349,7 +356,7 @@ rows.push(`| 99-everything.epub | All of the above in one book | combined | ${re
 // and is then passed through every automatic fix the app offers, so only what
 // the app cannot fix yet remains.
 if (process.argv.includes('--groups')) {
-  const { chain, fixEncoding, repairXhtml, removeBrokenReferences, removeScripts, generateToc, setLanguage } = await import('../src/epub/repair');
+  const { chain, fixEncoding, fixDuplicateIds, repairXhtml, removeBrokenReferences, removeScripts, generateToc, setLanguage } = await import('../src/epub/repair');
   const GROUPS: [string, string, string[]][] = [
     ['G1-fixed-by-app', 'Problems the app fixes (language, scripts, entities, broken XHTML, missing file, links, no TOC, encoding, spine), after "Fix all"', ['01', '07', '09', '10', '11', '12', '13', '14', '21']],
     ['G2-svg', 'SVG image, SVG cover, inline SVG with gradients', ['02', '03', '04']],
@@ -359,10 +366,12 @@ if (process.argv.includes('--groups')) {
   ];
   for (const [id, problem, cases] of GROUPS) {
     const files = makeSampleEpub();
-    for (const c of CASES.filter((c) => cases.includes(c.id.slice(0, 2)))) c.build(files);
+    const picked = CASES.filter((c) => cases.includes(c.id.slice(0, 2)));
+    for (const c of [...picked.filter((c) => !c.id.startsWith('14')), ...picked.filter((c) => c.id.startsWith('14'))]) c.build(files);
     const fixed = chain(parseBook(files), [
       fixEncoding,
       (b) => repairXhtml(b).files,
+      fixDuplicateIds,
       removeBrokenReferences,
       removeScripts,
       (b) => (b.toc.length ? b.files : generateToc(b)),

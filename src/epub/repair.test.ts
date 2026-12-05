@@ -5,6 +5,7 @@ import { readMetadata, writeMetadata } from './metadata';
 import {
   chain,
   detectLanguage,
+  fixDuplicateIds,
   fixEncoding,
   generateToc,
   parsesStrictly,
@@ -42,6 +43,24 @@ describe('repair XHTML', () => {
     expect(out).toContain('epub:type="chapter"');
     expect(out).toContain('Il faro stava in cima');
     expect(problems(fixed).map((p) => p.id)).not.toContain('xhtml');
+    // The unclosed <b> must not end up wrapping paragraphs.
+    expect(out).not.toMatch(/<b>\s*<p/);
+    expect(out).toContain('<b>grassetto</b>');
+  });
+
+  it('renames duplicate ids', () => {
+    const files = makeSampleEpub();
+    intoChapter(files, '  <p id="ch1">Doppio</p>');
+    expect(problems(files).find((p) => p.id === 'duplicate-ids')?.fix).toBe('duplicate-ids');
+    const fixed = fixDuplicateIds(parseBook(files));
+    expect(decodeText(fixed.get(CH)!)).toContain('<p id="ch1-2">Doppio</p>');
+    expect(problems(fixed)).toEqual([]);
+  });
+
+  it('leaves valid UTF-8 alone, even with a replacement character in it', () => {
+    const files = makeSampleEpub();
+    intoChapter(files, '  <p>Simbolo \ufffd già presente</p>');
+    expect(problems(files).map((p) => p.id)).not.toContain('encoding');
   });
 
   it('flags entities as a warning with a fix', () => {

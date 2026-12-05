@@ -34,6 +34,7 @@ export function repairXhtmlText(text: string): string | null {
 
   const html = new DOMParser().parseFromString(text, 'text/html');
   const root = html.documentElement;
+  untangleInline(html.body);
   // The serializer writes the XHTML namespace itself; a copied attribute would duplicate it.
   root.removeAttribute('xmlns');
   let body = new XMLSerializer().serializeToString(root);
@@ -43,6 +44,70 @@ export function repairXhtmlText(text: string): string | null {
   const doctype = text.match(/<!DOCTYPE[^>]*>/i)?.[0] ?? '<!DOCTYPE html>';
   const out = `<?xml version="1.0" encoding="utf-8"?>\n${doctype}\n${body}\n`;
   return parsesStrictly(out) ? out : null;
+}
+
+const INLINE = new Set(['a', 'abbr', 'b', 'bdi', 'bdo', 'cite', 'code', 'dfn', 'em', 'i', 'kbd', 'mark', 'q', 's', 'samp', 'small', 'span', 'strong', 'sub', 'sup', 'u', 'var']);
+const BLOCK_SELECTOR = 'address, article, aside, blockquote, div, dl, figure, footer, form, h1, h2, h3, h4, h5, h6, header, hr, li, nav, ol, p, pre, section, table, ul';
+
+/**
+ * The HTML parser follows browser rules: an unclosed <b> keeps going and can
+ * end up wrapping whole paragraphs. XHTML does not allow blocks inside inline
+ * elements, so such wrappers are unwrapped, and empty ones removed.
+ */
+function untangleInline(root: Element | null) {
+  if (!root) return;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const el of Array.from(root.querySelectorAll('*'))) {
+      if (!INLINE.has(el.localName) || !el.isConnected) continue;
+      const hasBlock = !!el.querySelector(BLOCK_SELECTOR);
+      const empty = !el.textContent?.trim() && !el.querySelector('img, br, svg');
+      if (hasBlock || empty) {
+        while (el.firstChild) el.parentNode!.insertBefore(el.firstChild, el);
+        el.remove();
+        changed = true;
+      }
+    }
+  }
+}
+
+/** ids used more than once in a document. */
+export function duplicateIds(doc: Document): string[] {
+  const seen = new Set<string>();
+  const dup = new Set<string>();
+  for (const el of Array.from(doc.querySelectorAll('[id]'))) {
+    const id = el.getAttribute('id')!;
+    if (seen.has(id)) dup.add(id);
+    seen.add(id);
+  }
+  return [...dup];
+}
+
+/** Rename the second and later uses of an id (links keep pointing at the first). */
+export function fixDuplicateIds(book: Book): FileMap {
+  const files = new Map(book.files);
+  for (const item of book.manifest) {
+    if (!isXhtml(item.mediaType) || !files.has(item.path)) continue;
+    const text = decodeText(files.get(item.path)!);
+    const doc = parses(text);
+    if (!doc || !duplicateIds(doc).length) continue;
+    const used = new Set(Array.from(doc.querySelectorAll('[id]')).map((e) => e.getAttribute('id')!));
+    const seen = new Set<string>();
+    for (const el of Array.from(doc.querySelectorAll('[id]'))) {
+      const id = el.getAttribute('id')!;
+      if (!seen.has(id)) {
+        seen.add(id);
+        continue;
+      }
+      let n = 2;
+      while (used.has(`${id}-${n}`)) n++;
+      el.setAttribute('id', `${id}-${n}`);
+      used.add(`${id}-${n}`);
+    }
+    files.set(item.path, encodeText(serializeXml(doc, text)));
+  }
+  return files;
 }
 
 /** Repair every content document that is not well-formed XML. */
@@ -62,8 +127,16 @@ export function repairXhtml(book: Book): { files: FileMap; repaired: string[] } 
   return { files, repaired };
 }
 
-/** The decoded text contains U+FFFD: the bytes were not valid UTF-8. */
-export const hasBadEncoding = (bytes: Uint8Array) => decodeText(bytes).includes('�');
+/** The bytes are not valid UTF-8 (a file saved as Latin-1 or Windows-1252, for example). */
+export function hasBadEncoding(bytes: Uint8Array): boolean {
+  try {
+    // A fresh decoder each time: a decoder that has thrown may keep an error state.
+    new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+    return false;
+  } catch {
+    return true;
+  }
+}
 
 /** Re-read files that are not valid UTF-8 as Windows-1252 (a superset of Latin-1). */
 export function fixEncoding(book: Book): FileMap {

@@ -5,7 +5,7 @@ import { totalSize, type Book } from './book';
 import { readMetadata } from './metadata';
 import { dirname, isExternal, resolvePath } from './paths';
 import { decodeText, parseXml } from './xml';
-import { detectLanguage, hasBadEncoding, orphanSpineRefs, parsesStrictly } from './repair';
+import { detectLanguage, duplicateIds, hasBadEncoding, orphanSpineRefs, parsesStrictly } from './repair';
 import { findKindleIssues } from './kindle';
 import { basename } from './paths';
 
@@ -13,6 +13,7 @@ import { basename } from './paths';
 export type FixId =
   | 'encoding'
   | 'repair-xhtml'
+  | 'duplicate-ids'
   | 'filenames'
   | 'invalid-images'
   | 'broken'
@@ -35,6 +36,7 @@ export type FixId =
 export const FIX_ORDER: FixId[] = [
   'encoding',
   'repair-xhtml',
+  'duplicate-ids',
   'filenames',
   'invalid-images',
   'broken',
@@ -101,6 +103,7 @@ export function runChecks(book: Book, exportSize?: number): CheckResult[] {
   let unreadable = 0;
   let entities = 0;
   let badEncoding = 0;
+  let duplicates = 0;
   for (const item of book.manifest) {
     if (!/x?html|css/.test(item.mediaType)) continue;
     const bytes = book.files.get(item.path);
@@ -116,6 +119,7 @@ export function runChecks(book: Book, exportSize?: number): CheckResult[] {
       continue;
     }
     if (!parsesStrictly(text)) entities++;
+    duplicates += duplicateIds(doc).length;
     scripts += doc.getElementsByTagName('script').length;
     const dir = dirname(item.path);
     const refs: string[] = [];
@@ -140,6 +144,7 @@ export function runChecks(book: Book, exportSize?: number): CheckResult[] {
   if (unreadable) add('xhtml', 'error', 'check.xhtml.invalid', { count: unreadable }, 'repair-xhtml');
   if (entities) add('entities', 'warning', 'check.entities', { count: entities }, 'repair-xhtml');
   if (scripts) add('scripts', 'warning', 'check.scripts', { count: scripts }, 'scripts');
+  if (duplicates) add('duplicate-ids', 'warning', 'check.duplicateIds', { count: duplicates }, 'duplicate-ids');
 
   // Content Kindle conversion handles badly or not at all.
   const k = findKindleIssues(book);
